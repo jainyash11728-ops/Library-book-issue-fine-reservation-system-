@@ -1,1 +1,490 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <limits>
+using namespace std;
 
+// --------------------------- BOOK CLASS ---------------------------
+class Book {
+private:
+    const int bookId;                 // const data member
+    string title;
+    bool available;
+    vector<int> reservationQueue;    // member IDs waiting for this book
+
+public:
+    Book(int id, const string& bookTitle)
+        : bookId(id), title(bookTitle), available(true) {}
+
+    int getId() const { return bookId; }
+    string getTitle() const { return title; }
+    bool isAvailable() const { return available; }
+    void setAvailable(bool status) { available = status; }
+
+    bool isReservedBy(int memberId) const {
+        return find(reservationQueue.begin(), reservationQueue.end(), memberId)
+               != reservationQueue.end();
+    }
+
+    void addReservation(int memberId) {
+        if (!isReservedBy(memberId))
+            reservationQueue.push_back(memberId);
+    }
+
+    bool hasReservations() const { return !reservationQueue.empty(); }
+    int nextReservation() const {
+        return reservationQueue.empty() ? -1 : reservationQueue.front();
+    }
+
+    int popNextReservation() {
+        if (reservationQueue.empty()) return -1;
+        int nextId = reservationQueue.front();
+        reservationQueue.erase(reservationQueue.begin());
+        return nextId;
+    }
+
+    void display() const {
+        cout << "Book ID: " << bookId
+             << " | Title: " << title
+             << " | Status: " << (available ? "Available" : "Issued")
+             << " | Reservations: " << reservationQueue.size() << '\n';
+    }
+};
+
+// -------------------------- MEMBER CLASS --------------------------
+class Member {
+private:
+    int* issuedBookIds;       // dynamically allocated array
+    int* dueDays;             // parallel dynamic array
+    int count;
+    int capacity;
+
+    void growIfNeeded() {
+        if (count < capacity) return;
+
+        int newCapacity = (capacity == 0) ? 2 : capacity * 2;
+        int* newIds = new int[newCapacity];
+        int* newDueDays = new int[newCapacity];
+
+        for (int i = 0; i < count; ++i) {
+            newIds[i] = issuedBookIds[i];
+            newDueDays[i] = dueDays[i];
+        }
+
+        delete[] issuedBookIds;
+        delete[] dueDays;
+        issuedBookIds = newIds;
+        dueDays = newDueDays;
+        capacity = newCapacity;
+    }
+
+public:
+    const int memberId;       // const data member
+    string name;
+    static int liveMembers;   // static data member: current live Member objects
+
+    // 1. Default constructor
+    Member()
+        : issuedBookIds(nullptr), dueDays(nullptr), count(0), capacity(0),
+          memberId(0), name("Unknown") {
+        ++liveMembers;
+        cout << "[Constructor] Default constructor: member created.\n";
+    }
+
+    // 2. Parameterized constructor
+    Member(int id, const string& memberName)
+        : issuedBookIds(nullptr), dueDays(nullptr), count(0), capacity(0),
+          memberId(id), name(memberName) {
+        ++liveMembers;
+        cout << "[Constructor] Parameterized constructor: " << name << '\n';
+    }
+
+    // 3. Copy constructor: performs DEEP COPY
+    Member(const Member& other)
+        : issuedBookIds(nullptr), dueDays(nullptr), count(other.count),
+          capacity(other.capacity), memberId(other.memberId), name(other.name) {
+        if (capacity > 0) {
+            issuedBookIds = new int[capacity];
+            dueDays = new int[capacity];
+            for (int i = 0; i < count; ++i) {
+                issuedBookIds[i] = other.issuedBookIds[i];
+                dueDays[i] = other.dueDays[i];
+            }
+        }
+        ++liveMembers;
+        cout << "[Constructor] Copy constructor: deep copy created for "
+             << name << ".\n";
+    }
+
+    // Move constructor: lets vector move Member objects safely
+    Member(Member&& other) noexcept
+        : issuedBookIds(other.issuedBookIds), dueDays(other.dueDays),
+          count(other.count), capacity(other.capacity),
+          memberId(other.memberId), name(std::move(other.name)) {
+        other.issuedBookIds = nullptr;
+        other.dueDays = nullptr;
+        other.count = 0;
+        other.capacity = 0;
+        ++liveMembers;
+    }
+
+    // Prevent accidental shallow assignment; this project demonstrates
+    // copying through the explicit deep-copy constructor.
+    Member& operator=(const Member&) = delete;
+    Member& operator=(Member&&) = delete;
+
+    ~Member() {
+        delete[] issuedBookIds;
+        delete[] dueDays;
+        --liveMembers;
+        cout << "[Destructor] Memory released for member: " << name
+             << " (ID " << memberId << ").\n";
+    }
+
+    bool hasBook(int bookId) const {
+        for (int i = 0; i < count; ++i)
+            if (issuedBookIds[i] == bookId) return true;
+        return false;
+    }
+
+    int getDueDay(int bookId) const {
+        for (int i = 0; i < count; ++i)
+            if (issuedBookIds[i] == bookId) return dueDays[i];
+        return -1;
+    }
+
+    void addIssuedBook(int bookId, int dueDay) {
+        growIfNeeded();
+        issuedBookIds[count] = bookId;
+        dueDays[count] = dueDay;
+        ++count;
+    }
+
+    bool removeIssuedBook(int bookId) {
+        int index = -1;
+        for (int i = 0; i < count; ++i) {
+            if (issuedBookIds[i] == bookId) {
+                index = i;
+                break;
+            }
+        }
+        if (index == -1) return false;
+
+        for (int i = index; i < count - 1; ++i) {
+            issuedBookIds[i] = issuedBookIds[i + 1];
+            dueDays[i] = dueDays[i + 1];
+        }
+        --count;
+        return true;
+    }
+
+    void display() const {
+        cout << "\nMember ID: " << memberId << " | Name: " << name
+             << " | Issued books: " << count << '\n';
+        if (count == 0) cout << "  No books currently issued.\n";
+        for (int i = 0; i < count; ++i)
+            cout << "  Book ID: " << issuedBookIds[i]
+                 << " | Due day: " << dueDays[i] << '\n';
+    }
+
+    int getIssuedCount() const { return count; }
+};
+
+int Member::liveMembers = 0;
+
+// -------------------------- LIBRARY CLASS --------------------------
+class Library {
+private:
+    vector<Book> books;
+    vector<Member> members;
+    static const int loanPeriodDays = 14;
+    static const int finePerDay = 10;
+
+    Book* findBook(int id) {
+        for (auto& book : books)
+            if (book.getId() == id) return &book;
+        return nullptr;
+    }
+
+    Member* findMember(int id) {
+        for (auto& member : members)
+            if (member.memberId == id) return &member;
+        return nullptr;
+    }
+
+public:
+    void addBook(int id, const string& title) {
+        if (findBook(id)) {
+            cout << "A book with this ID already exists.\n";
+            return;
+        }
+        books.emplace_back(id, title);
+        cout << "Book added successfully.\n";
+    }
+
+    void addMember(int id, const string& name) {
+        if (id <= 0 || findMember(id)) {
+            cout << "Enter a positive, unused member ID.\n";
+            return;
+        }
+        members.emplace_back(id, name);
+        cout << "Member registered successfully.\n";
+    }
+
+    void issueBook(int memberId, int bookId, int currentDay) {
+        Member* member = findMember(memberId);
+        Book* book = findBook(bookId);
+
+        if (!member || !book) {
+            cout << "Member or book not found.\n";
+            return;
+        }
+        if (!book->isAvailable()) {
+            cout << "Book is not available. You may reserve it.\n";
+            return;
+        }
+        if (member->hasBook(bookId)) {
+            cout << "This member already has this book.\n";
+            return;
+        }
+        if (book->hasReservations() &&
+            book->nextReservation() != memberId) {
+            cout << "This book is reserved for the next member in the queue.\n";
+            return;
+        }
+
+        member->addIssuedBook(bookId, currentDay + loanPeriodDays);
+        book->setAvailable(false);
+
+        // Remove the member's reservation if they were next in queue.
+        if (book->hasReservations()) {
+            int first = book->popNextReservation();
+            if (first != memberId) {
+                // Defensive fallback: this should not occur for normal use.
+                book->addReservation(first);
+            }
+        }
+
+        cout << "Book issued successfully. Due day: "
+             << currentDay + loanPeriodDays << ".\n";
+    }
+
+    void returnBook(int memberId, int bookId, int currentDay) {
+        Member* member = findMember(memberId);
+        Book* book = findBook(bookId);
+
+        if (!member || !book || !member->hasBook(bookId)) {
+            cout << "Invalid return: member does not have this book.\n";
+            return;
+        }
+
+        int dueDay = member->getDueDay(bookId);
+        int lateDays = max(0, currentDay - dueDay);
+        int fine = lateDays * finePerDay;
+        member->removeIssuedBook(bookId);
+
+        cout << "Book returned successfully.\n"
+             << "Late days: " << lateDays << "\n"
+             << "Fine: Rs. " << fine << '\n';
+
+        // Automatically issue to the next valid reservation, if any.
+        while (book->hasReservations()) {
+            int nextMemberId = book->popNextReservation();
+            Member* nextMember = findMember(nextMemberId);
+            if (nextMember && !nextMember->hasBook(bookId)) {
+                nextMember->addIssuedBook(bookId, currentDay + loanPeriodDays);
+                book->setAvailable(false);
+                cout << "Book automatically issued to reserved member ID "
+                     << nextMemberId << ". New due day: "
+                     << currentDay + loanPeriodDays << ".\n";
+                return;
+            }
+        }
+        book->setAvailable(true);
+    }
+
+    void reserveBook(int memberId, int bookId) {
+        Member* member = findMember(memberId);
+        Book* book = findBook(bookId);
+        if (!member || !book) {
+            cout << "Member or book not found.\n";
+            return;
+        }
+        if (member->hasBook(bookId)) {
+            cout << "You already have this book.\n";
+            return;
+        }
+        if (book->isAvailable()) {
+            cout << "Book is available; issue it instead of reserving.\n";
+            return;
+        }
+        if (book->isReservedBy(memberId)) {
+            cout << "You have already reserved this book.\n";
+            return;
+        }
+        book->addReservation(memberId);
+        cout << "Reservation added successfully.\n";
+    }
+
+    void displayBooks() const {
+        cout << "\n========== BOOK LIST ==========\n";
+        if (books.empty()) cout << "No books in library.\n";
+        for (const auto& book : books) book.display();
+    }
+
+    void displayMembers() const {
+        cout << "\n========== MEMBER LIST ==========\n";
+        if (members.empty()) cout << "No members registered.\n";
+        for (const auto& member : members) member.display();
+    }
+
+    void demonstrateDeepCopy(int memberId) {
+        Member* original = findMember(memberId);
+        if (!original) {
+            cout << "Member not found.\n";
+            return;
+        }
+
+        cout << "\n--- Original member before copying ---\n";
+        original->display();
+
+        {
+            Member copied(*original); // invokes deep-copy constructor
+            cout << "\n--- Copied member ---\n";
+            copied.display();
+
+            copied.addIssuedBook(9999, 9999); // change only the copy
+            cout << "\nAdded test book 9999 to copied member only.\n";
+
+            cout << "\n--- Original after modifying the copy ---\n";
+            original->display();
+            cout << "\n--- Copy after modification ---\n";
+            copied.display();
+
+            cout << "\nIf original still has its earlier list, deep copy works.\n";
+            cout << "Live Member objects right now: " << Member::liveMembers << '\n';
+        } // copied object's destructor runs here
+        cout << "Temporary copied object has now been destroyed.\n";
+    }
+
+    void showLiveMemberCount() const {
+        cout << "Current live Member objects: " << Member::liveMembers << '\n';
+    }
+};
+
+// ------------------------------- MAIN -------------------------------
+int main() {
+    Library library;
+    int choice;
+
+    do {
+        cout << "\n========== LIBRARY BOOK ISSUE, FINE & RESERVATION SYSTEM ==========\n"
+             << "1. Add book\n"
+             << "2. Register member (parameterized constructor)\n"
+             << "3. Demonstrate default constructor\n"
+             << "4. Issue book\n"
+             << "5. Return book and calculate fine\n"
+             << "6. Reserve book\n"
+             << "7. Display all books\n"
+             << "8. Display all members\n"
+             << "9. Demonstrate deep copy\n"
+             << "10. Show static member count\n"
+             << "0. Exit\n"
+             << "Enter choice: ";
+
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Invalid input. Please enter a number.\n";
+            continue;
+        }
+
+        int id, bookId, day;
+        string name, title;
+
+        switch (choice) {
+        case 1:
+            cout << "Enter book ID: ";
+            cin >> id;
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Enter book title: ";
+            getline(cin, title);
+            library.addBook(id, title);
+            break;
+
+        case 2:
+            cout << "Enter member ID: ";
+            cin >> id;
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Enter member name: ";
+            getline(cin, name);
+            library.addMember(id, name);
+            break;
+
+        case 3: {
+            Member demo;
+            cout << "Default-created object has ID " << demo.memberId
+                 << " and name " << demo.name << ".\n";
+            cout << "This object exists only to demonstrate the default constructor.\n";
+            break;
+        }
+
+        case 4:
+            cout << "Enter member ID: ";
+            cin >> id;
+            cout << "Enter book ID: ";
+            cin >> bookId;
+            cout << "Enter current day number (e.g. 1, 2, 3...): ";
+            cin >> day;
+            library.issueBook(id, bookId, day);
+            break;
+
+        case 5:
+            cout << "Enter member ID: ";
+            cin >> id;
+            cout << "Enter book ID: ";
+            cin >> bookId;
+            cout << "Enter current day number: ";
+            cin >> day;
+            library.returnBook(id, bookId, day);
+            break;
+
+        case 6:
+            cout << "Enter member ID: ";
+            cin >> id;
+            cout << "Enter book ID: ";
+            cin >> bookId;
+            library.reserveBook(id, bookId);
+            break;
+
+        case 7:
+            library.displayBooks();
+            break;
+
+        case 8:
+            library.displayMembers();
+            break;
+
+        case 9:
+            cout << "Enter member ID: ";
+            cin >> id;
+            library.demonstrateDeepCopy(id);
+            break;
+
+        case 10:
+            library.showLiveMemberCount();
+            break;
+
+        case 0:
+            cout << "Thank you for using the Library System.\n";
+            break;
+
+        default:
+            cout << "Invalid choice. Try again.\n";
+        }
+    } while (choice != 0);
+
+    cout << "\nProgram ending. Library members will be destroyed automatically.\n";
+    return 0;
+}
