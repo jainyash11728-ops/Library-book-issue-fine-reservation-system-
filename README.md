@@ -1,250 +1,162 @@
-[](README.md)# Library Book Issue, Fine and Reservation System
+Library Management System
 
-A beginner-friendly, menu-driven **C++17 console application** for
-managing library books, members, book issuing, returns, overdue fines,
-and reservations. This project demonstrates important Object-Oriented
-Programming (OOP) concepts, including constructors, deep copy, dynamic
-memory allocation, destructors, `static` members, and `const` members.
+Developer Information
 
-## Project Information
+- Developer: Yash Jain
+- Project Name: Library Management System
+- Programming Language: C++
+- Project Type: Console-Based Application
 
-  Item            Details
-  --------------- -------------------------------------------------
-  Project title   Library Book Issue, Fine and Reservation System
-  Domain          Library Management
-  Language        C++
-  Standard        C++17
-  Application     Console-based (no GUI)
-  Main classes    `Book`, `Member`, `Library`
+1. Project Overview
 
-## Features
+The Library Management System is a C++ console-based application designed to manage library operations efficiently. It allows users to add books, register members, issue and return books, reserve unavailable books, and calculate fines for late returns.
 
--   Add books with a unique book ID and title.
--   Register library members.
--   Demonstrate default, parameterized, and copy constructors.
--   Issue books to registered members.
--   Return books and calculate overdue fines.
--   Reserve books that are currently issued.
--   Automatically offer a returned book to the next waiting reservation.
--   Display all books and members.
--   Demonstrate deep copying of a member's dynamically allocated
-    issued-book list.
--   Track the number of currently alive `Member` objects using a static
-    data member.
--   Release dynamically allocated memory in the destructor.
+The project demonstrates important Object-Oriented Programming (OOP) concepts and Dynamic Memory Management in C++.
 
-## OOP Concepts Demonstrated
+2. Project Objectives
 
-  -----------------------------------------------------------------------
-  Concept                             Where it is used
-  ----------------------------------- -----------------------------------
-  Class and objects                   `Book`, `Member`, and `Library`
+- Manage book records efficiently.
+- Register and manage library members.
+- Maintain issued book information.
+- Calculate fines for late book returns.
+- Provide a reservation facility.
+- Demonstrate deep copy and move operations.
+- Understand dynamic memory allocation and deallocation.
 
-  Default constructor                 `Member()`
+3. Main Features
 
-  Parameterized constructor           `Member(int, const string&)`
+Book Management
 
-  Copy constructor                    `Member(const Member&)`
+- Add new books using Book ID and title.
+- Display all registered books.
+- Check book availability.
+- Maintain reservation information.
 
-  Deep copy                           Copy constructor allocates separate
-                                      arrays and copies values
+Member Management
 
-  Dynamic memory allocation           `new[]` for issued-book IDs and due
-                                      days
+- Register members using default constructor.
+- Register members using parameterized constructor.
+- Display member details.
+- Maintain issued book records.
 
-  Destructor                          `~Member()` uses `delete[]`
+Book Issue
 
-  Static data member                  `Member::liveMembers`
+- Issue available books to registered members.
+- Set a 14-day return period.
+- Prevent issuing unavailable books.
+- Prevent a member from issuing the same book twice.
 
-  Const data members                  `Book::bookId` and
-                                      `Member::memberId`
-  -----------------------------------------------------------------------
+Book Return and Fine Calculation
 
-### How deep copy works
+- Return issued books.
+- Calculate late return days.
+- Calculate fines automatically.
+- Fine rate: Rs. 10 per late day.
+- Automatically issue returned books to the next eligible reserved member.
 
-Each `Member` object owns its own dynamically allocated arrays:
+Book Reservation
 
--   `issuedBookIds` stores the IDs of books issued to that member.
--   `dueDays` stores the corresponding due day for each issued book.
+- Reserve unavailable books.
+- Maintain reservation order.
+- Prevent duplicate reservations by the same member.
 
-When the copy constructor is called, it allocates new arrays and copies
-the values from the original object. The copied member therefore has
-independent memory. Modifying the copied list does not modify the
-original list.
+Deep Copy Demonstration
 
-## Project Structure
+- Create a copy of an existing member.
+- Allocate separate memory for issued book records.
+- Modify the copied member independently.
+- Verify that the original member remains unchanged.
 
-``` text
-Library-Management-Project/
-├── LibraryBookIssueFineReservation.cpp
-├── README.md
-├── Library_Project_Report.docx
-├── Library_Project_Presentation.pptx
-└── Sample_Output.txt
-```
+4. OOP Concepts Used
 
-The `.cpp` file contains the complete source code. The report and
-presentation are supporting college-submission documents.
+Concept| Implementation
+Class and Object| Book, Member, Library
+Default Constructor| Member()
+Parameterized Constructor| Member(int, string)
+Copy Constructor| Deep copying member records
+Destructor| Releases dynamically allocated memory
+Encapsulation| Private member variables
+Dynamic Memory Allocation| new and delete[]
+Copy Assignment| operator=
+Move Constructor| Transfers ownership of memory
+Move Assignment| Transfers resources between objects
 
-## Requirements
+5. Data Structures Used
 
--   A C++ compiler that supports C++17.
--   GCC/MinGW on Windows, or GCC/Clang on Linux and macOS.
--   A terminal or command prompt.
+- Structure: IssuedBook stores Book ID and due day.
+- Vector: Stores books, members, and reservations.
+- Dynamic Array: Stores issued book records.
+- Linear Search: Finds books and members using their IDs.
 
-## Compile and Run
+6. Fine Calculation
 
-### Windows (PowerShell with GCC/MinGW)
+The project uses the following formula:
 
-Open PowerShell in the folder containing the source file.
+Late Days = Current Day - Due Day
 
-Compile:
+Fine = Late Days × Rs. 10
 
-``` powershell
-g++ -std=c++17 LibraryBookIssueFineReservation.cpp -o LibrarySystem.exe
-```
+If a book is returned before or on its due day, no fine is charged.
 
-Run:
+7. Technologies and Header Files
 
-``` powershell
-.\LibrarySystem.exe
-```
+- C++
+- iostream
+- vector
+- string
+- algorithm
 
-### Linux
+8. Software Requirements
 
-Compile:
+- Windows / Linux / macOS
+- GCC or MinGW C++ Compiler
+- Visual Studio Code or any C++ IDE
 
-``` bash
-g++ -std=c++17 LibraryBookIssueFineReservation.cpp -o LibrarySystem
-```
+9. Project Structure
 
-Run:
+Library-Management-System/
+│
+├── main.cpp
+└── README.md
 
-``` bash
-./LibrarySystem
-```
+10. How to Compile and Run
 
-### macOS
+Step 1: Compile the program
 
-If a C++17-compatible compiler is installed:
+g++ main.cpp -o library
 
-``` bash
-clang++ -std=c++17 LibraryBookIssueFineReservation.cpp -o LibrarySystem
-./LibrarySystem
-```
+Step 2: Run the program
 
-## Menu Options
+Windows:
 
-When the program starts, it displays the following menu:
+library.exe
 
-``` text
-1. Add book
-2. Register member (parameterized constructor)
-3. Demonstrate default constructor
-4. Issue book
-5. Return book and calculate fine
-6. Reserve book
-7. Display all books
-8. Display all members
-9. Demonstrate deep copy
-10. Show static member count
-0. Exit
-```
+Linux / macOS:
 
-Choose an option by entering its number and follow the prompts.
+./library
 
-## Fine Calculation Rules
+11. Main Menu Options
 
--   Standard loan period: **14 days**.
--   Fine: **Rs. 10 per overdue day**.
--   No fine is charged when a book is returned on or before its due day.
+1. Add Book
+2. Add Member (Default Constructor)
+3. Add Member (Parameterized Constructor)
+4. Issue Book
+5. Return Book and Calculate Fine
+6. Reserve Book
+7. Display All Books
+8. Display All Members
+9. Demonstrate Deep Copy
+10. Exit
 
-Formula:
+12. Learning Outcomes
 
-``` text
-Late days = max(0, Current day - Due day)
-Fine = Late days * 10
-```
+- Understanding Object-Oriented Programming in C++.
+- Implementing constructors and destructors.
+- Understanding deep copy and move semantics.
+- Managing dynamic memory using pointers.
+- Working with vectors and structures.
+- Implementing a real-world library management application.
 
-Example: If the due day is 24 and the book is returned on day 27:
+13. Conclusion
 
-``` text
-Late days = 27 - 24 = 3
-Fine = 3 * Rs. 10 = Rs. 30
-```
-
-The program uses manually entered day numbers for a simple
-demonstration; it does not use calendar dates.
-
-## Demonstrating Deep Copy
-
-1.  Add a book and register a member.
-2.  Issue the book to that member.
-3.  Select menu option `9` (Demonstrate deep copy).
-4.  Enter the member ID.
-5.  The program creates a copy using the copy constructor.
-6.  It adds a test entry to the copied member's list only.
-7.  Compare the original and copied member displays. The original list
-    remains unchanged.
-
-The temporary copied object is destroyed when the demonstration ends,
-and its destructor releases its own arrays.
-
-## Sample Session
-
-``` text
-Book added successfully.
-Member registered successfully.
-Book issued successfully. Due day: 24.
-
-Book returned successfully.
-Late days: 3
-Fine: Rs. 30
-
-Creating deep copy...
-Original member: Book ID 101, Due day 44
-Copied member:   Book ID 101, Due day 44
-
-Added test book 9999 to copied member only.
-Original after modification: Book ID 101 only
-Copy after modification: Book ID 101 and Book ID 9999
-
-Deep copy works: original list remains unchanged.
-```
-
-See `Sample_Output.txt` for a sample session.
-
-## Important Notes and Limitations
-
--   This is a **console application**, not a web application or a
-    separate network backend/API.
--   It does not use a database or save records to files. Book and member
-    records exist in memory only and are lost when the program exits.
--   The current day is entered manually as an integer.
--   The default constructor is demonstrated using a temporary object.
-    Registered members use the parameterized constructor because
-    `memberId` is a `const` data member and cannot be changed after
-    construction.
--   The project is intended for learning and demonstration, not as a
-    production library system.
-
-## Possible Future Enhancements
-
--   Save and load records using file handling.
--   Use a database such as MySQL or SQLite.
--   Add member login and librarian authentication.
--   Use actual calendar dates for due-date and fine calculation.
--   Add search, edit, and report features.
--   Build a graphical or web-based interface.
-
-## Author
-
-**Name:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\
-**Roll Number:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\
-**Class / Semester:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\
-**College:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
-
-## License
-
-This project is prepared for educational and college-submission
-purposes.
+This project provides a practical implementation of C++ programming concepts through a Library Management System. It demonstrates how classes, constructors, destructors, dynamic m
